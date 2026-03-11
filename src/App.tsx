@@ -1,6 +1,6 @@
 import React, { Suspense, lazy, useState } from 'react'
 import { Routes, Route, NavLink, useLocation } from 'react-router-dom'
-import { Menu, X, Wrench, Bike as BikeIcon, Circle } from 'lucide-react'
+import { Menu, X, Wrench, Bike as BikeIcon, Disc, LogOut } from 'lucide-react'
 import ProtectedRoute from './components/ProtectedRoute'
 import LoginPage from './pages/LoginPage'
 import { useAuth } from './lib/useAuth'
@@ -29,7 +29,7 @@ const App: React.FC = () => {
     <div className="min-h-screen bg-background">
       {!isLogin && (
         <>
-          <nav className="border-b border-border px-6 py-3">
+          <nav className="border-b border-border px-4 sm:px-6 py-3">
             <div className="max-w-7xl mx-auto flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <button
@@ -44,13 +44,6 @@ const App: React.FC = () => {
                   Bike Maintenance
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => signOut()}
-                className="text-sm text-text-secondary hover:text-danger transition-colors"
-              >
-                Sign out
-              </button>
             </div>
           </nav>
 
@@ -61,7 +54,7 @@ const App: React.FC = () => {
                 onClick={() => setDrawerOpen(false)}
                 aria-hidden
               />
-              <div className="fixed top-0 left-0 w-64 h-full bg-white z-50 shadow-xl p-6">
+              <div className="fixed top-0 left-0 w-full sm:w-64 h-full bg-white z-50 shadow-xl p-6 flex flex-col">
                 <div className="flex justify-end mb-6">
                   <button
                     type="button"
@@ -115,17 +108,27 @@ const App: React.FC = () => {
                       }`
                     }
                   >
-                    <Circle size={18} />
+                    <Disc size={18} />
                     Wheelsets
                   </NavLink>
                 </nav>
+                <div className="mt-auto pt-6 border-t border-border">
+                  <button
+                    type="button"
+                    onClick={() => { setDrawerOpen(false); signOut() }}
+                    className="flex items-center gap-3 px-3 py-2 rounded-md text-sm w-full text-text-secondary hover:text-danger hover:bg-surface transition-colors"
+                  >
+                    <LogOut size={18} />
+                    Sign out
+                  </button>
+                </div>
               </div>
             </>
           )}
         </>
       )}
 
-      <main className="max-w-7xl mx-auto px-6 py-8">
+      <main className="max-w-7xl mx-auto">
         <Suspense fallback={<PageLoader />}>
           <Routes>
             <Route path="/login" element={<LoginPage />} />

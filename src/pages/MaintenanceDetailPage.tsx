@@ -130,7 +130,7 @@ const MaintenanceDetailPage = () => {
         />
       )}
 
-      <div className="bg-white border border-border rounded-lg p-6 space-y-4 mt-6">
+      <div className="bg-white border border-border rounded-lg p-4 sm:p-6 space-y-4 mt-6">
         {(() => {
           const types = Array.isArray(log.maintenance_type)
             ? log.maintenance_type

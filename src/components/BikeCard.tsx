@@ -11,7 +11,7 @@ interface BikeCardProps {
 const BikeCard: React.FC<BikeCardProps> = ({ bike, onEdit, onDelete }) => {
   return (
     <div className="bg-white border border-border rounded-lg overflow-hidden shadow-sm">
-      <div className="h-48 bg-surface flex items-center justify-center">
+      <div className="h-40 sm:h-48 bg-surface flex items-center justify-center">
         {bike.photo_url ? (
           <img
             src={bike.photo_url}

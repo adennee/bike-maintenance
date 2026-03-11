@@ -154,13 +154,13 @@ const MaintenanceFormPage = () => {
         {isEditing ? 'Edit Maintenance Entry' : 'Add Maintenance Entry'}
       </h1>
 
-      <div className="bg-white border border-border rounded-lg p-6 mt-6">
+      <div className="mt-6">
         <form onSubmit={handleSubmit} className="space-y-6">
           <section className="space-y-4">
             <h2 className="text-sm font-semibold text-text-secondary uppercase tracking-wide mb-3">
               What & When
             </h2>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-text-primary mb-1">
                   Date
@@ -239,7 +239,7 @@ const MaintenanceFormPage = () => {
             <h2 className="text-sm font-semibold text-text-secondary uppercase tracking-wide mb-3">
               Who & Cost
             </h2>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-text-primary mb-1">
                   Performed by
@@ -285,7 +285,7 @@ const MaintenanceFormPage = () => {
                 rows={2}
               />
             </div>
-            <div className="grid grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-text-primary mb-1">
                   Next service date

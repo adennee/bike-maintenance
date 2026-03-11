@@ -132,7 +132,7 @@ const WheelsetFormPage = () => {
         {isEditing ? 'Edit Wheelset' : 'Add Wheelset'}
       </h1>
 
-      <div className="bg-white border border-border rounded-lg p-6 mt-6">
+      <div className="mt-6">
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-sm font-medium text-text-primary mb-1">
@@ -152,7 +152,7 @@ const WheelsetFormPage = () => {
               ))}
             </select>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-text-primary mb-1">
                 Brand
@@ -176,7 +176,7 @@ const WheelsetFormPage = () => {
               />
             </div>
           </div>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label className="block text-sm font-medium text-text-primary mb-1">
                 Rim Type

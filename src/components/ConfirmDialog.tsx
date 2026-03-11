@@ -28,7 +28,7 @@ const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
       onClick={onCancel}
     >
       <div
-        className="bg-white max-w-sm w-full rounded-lg p-6 shadow-xl"
+        className="bg-white max-w-sm w-full rounded-lg p-4 sm:p-6 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <h2 id="confirm-dialog-title" className="font-semibold text-text-primary">
