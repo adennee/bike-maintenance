@@ -17,7 +17,9 @@ const PREDEFINED_OPTIONS = [
   'Wash and Detail',
   'Apply Ceramic Coat',
   'Bar Tape Replacement',
-] as const
+]
+
+const STORAGE_KEY = 'maintenance-custom-types'
 
 interface MaintenanceTypeSelectProps {
   selected: string[]
@@ -28,10 +30,19 @@ const MaintenanceTypeSelect: React.FC<MaintenanceTypeSelectProps> = ({
   selected,
   onChange,
 }) => {
-  const [customOptions, setCustomOptions] = useState<string[]>([])
+  const [customOptions, setCustomOptions] = useState<string[]>(() => {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY)
+      return stored ? (JSON.parse(stored) as string[]) : []
+    } catch {
+      return []
+    }
+  })
   const [newOption, setNewOption] = useState('')
 
-  const allOptions = [...PREDEFINED_OPTIONS, ...customOptions]
+  const allOptions = [...PREDEFINED_OPTIONS, ...customOptions].sort((a, b) =>
+    a.localeCompare(b)
+  )
 
   const toggle = (option: string) => {
     if (selected.includes(option)) {
@@ -44,11 +55,13 @@ const MaintenanceTypeSelect: React.FC<MaintenanceTypeSelectProps> = ({
   const addCustom = () => {
     const trimmed = newOption.trim()
     if (!trimmed) return
-    if (allOptions.includes(trimmed)) {
+    if (allOptions.map((o) => o.toLowerCase()).includes(trimmed.toLowerCase())) {
       setNewOption('')
       return
     }
-    setCustomOptions((prev) => [...prev, trimmed])
+    const updated = [...customOptions, trimmed]
+    setCustomOptions(updated)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(updated))
     onChange([...selected, trimmed])
     setNewOption('')
   }
