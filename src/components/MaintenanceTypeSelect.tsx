@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 
 const PREDEFINED_OPTIONS = [
+  'Add Tire Sealant',
   'Tire Repair',
   'Tire Replacement',
   'Brake Caliper Replacement',
