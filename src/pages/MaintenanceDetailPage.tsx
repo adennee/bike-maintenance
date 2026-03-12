@@ -92,7 +92,7 @@ const MaintenanceDetailPage = () => {
 
   if (notFound || !log) {
     return (
-      <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <p className="text-text-primary mb-4">Entry not found</p>
         <button
           type="button"
@@ -106,7 +106,7 @@ const MaintenanceDetailPage = () => {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <button
         type="button"
         onClick={() => navigate(-1)}
@@ -122,15 +122,7 @@ const MaintenanceDetailPage = () => {
       </h1>
       <p className="text-text-secondary mt-1">{formatDetailDate(log.date)}</p>
 
-      {log.photo_url && (
-        <img
-          src={log.photo_url}
-          alt=""
-          className="w-full rounded-lg max-h-64 object-cover mt-4"
-        />
-      )}
-
-      <div className="bg-white border border-border rounded-lg p-4 sm:p-6 space-y-4 mt-6">
+      <div className="space-y-4 mt-6">
         {(() => {
           const types = Array.isArray(log.maintenance_type)
             ? log.maintenance_type
@@ -210,6 +202,19 @@ const MaintenanceDetailPage = () => {
           </div>
         )}
       </div>
+
+      {log.photo_url && (
+        <div className="mt-6">
+          <h2 className="text-sm font-semibold text-text-secondary uppercase tracking-wide mb-3">
+            Service Invoice
+          </h2>
+          <img
+            src={log.photo_url}
+            alt="Service invoice"
+            className="w-full rounded-lg max-h-80 object-cover"
+          />
+        </div>
+      )}
 
       <div className="flex gap-2 mt-6">
         <button
