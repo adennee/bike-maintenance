@@ -81,9 +81,9 @@ const MaintenanceListItem: React.FC<MaintenanceListItemProps> = ({
             {wheelsetName ? ` · ${wheelsetName}` : ''}
           </p>
           <div className="flex items-center gap-2 mt-1 flex-wrap">
-            {log.cost != null && log.cost > 0 && (
+            {log.cost != null && Number(log.cost) > 0 && (
               <span className="text-sm text-text-secondary">
-                ${log.cost.toFixed(2)}
+                ${Number(log.cost).toFixed(2)}
               </span>
             )}
             {log.next_service_date && (

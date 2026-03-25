@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import type { MaintenanceLog, Bike, Wheelset } from '../lib/types'
 import { apiFetch } from '../lib/api'
+import { useToast } from '../lib/ToastContext'
 import ConfirmDialog from '../components/ConfirmDialog'
 
 function formatDetailDate(dateStr: string): string {
@@ -16,6 +17,7 @@ function formatDetailDate(dateStr: string): string {
 const MaintenanceDetailPage = () => {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const { showError } = useToast()
   const [log, setLog] = useState<MaintenanceLog | null>(null)
   const [bike, setBike] = useState<Bike | null>(null)
   const [wheelset, setWheelset] = useState<Wheelset | null>(null)
@@ -58,6 +60,7 @@ const MaintenanceDetailPage = () => {
       navigate('/', { replace: true })
     } catch (err) {
       console.error(err)
+      showError('Could not delete this maintenance entry. Try again.')
       setShowDeleteConfirm(false)
     }
   }

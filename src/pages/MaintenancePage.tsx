@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Plus, Wrench, Pencil, Trash2, Search, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react'
 import type { Bike, Wheelset, MaintenanceLog } from '../lib/types'
 import { apiFetch } from '../lib/api'
+import { useToast } from '../lib/ToastContext'
 import ConfirmDialog from '../components/ConfirmDialog'
 
 type SortField = 'date' | 'type'
@@ -36,6 +37,7 @@ function getWheelsetLabel(
 
 const MaintenancePage = () => {
   const navigate = useNavigate()
+  const { showError } = useToast()
   const [logs, setLogs] = useState<MaintenanceLog[]>([])
   const [bikes, setBikes] = useState<Bike[]>([])
   const [wheelsets, setWheelsets] = useState<Wheelset[]>([])
@@ -73,6 +75,7 @@ const MaintenancePage = () => {
       setDeletingLog(null)
     } catch (err) {
       console.error(err)
+      showError('Could not delete this maintenance entry. Try again.')
       setDeletingLog(null)
     }
   }

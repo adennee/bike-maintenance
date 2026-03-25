@@ -106,6 +106,16 @@ function requestIsHttps(c: { req: { url: string } }): boolean {
   return new URL(c.req.url).protocol === 'https:'
 }
 
+/** Match on login and logout so the browser can clear the session cookie reliably. */
+function authSessionCookieBase(c: { req: { url: string } }) {
+  return {
+    path: '/' as const,
+    httpOnly: true,
+    secure: requestIsHttps(c),
+    sameSite: 'Strict' as const,
+  }
+}
+
 // One-time password setup (only works while password_hash is 'PLACEHOLDER')
 app.post('/api/auth/setup', async (c) => {
   const { email, password } = await c.req.json()
@@ -127,19 +137,15 @@ app.post('/api/auth/login', async (c) => {
   const valid = await verifyPassword(password, rows[0].password_hash)
   if (!valid) return c.json({ error: 'Invalid credentials' }, 401)
   const token = await createToken(rows[0].id, c.env)
-  const secure = requestIsHttps(c)
   setCookie(c, 'auth_token', token, {
-    httpOnly: true,
-    secure,
-    sameSite: 'Strict',
+    ...authSessionCookieBase(c),
     maxAge: 60 * 60 * 24 * 30,
-    path: '/',
   })
   return c.json({ ok: true })
 })
 
 app.post('/api/auth/logout', (c) => {
-  deleteCookie(c, 'auth_token', { path: '/', secure: requestIsHttps(c) })
+  deleteCookie(c, 'auth_token', authSessionCookieBase(c))
   return c.json({ ok: true })
 })
 

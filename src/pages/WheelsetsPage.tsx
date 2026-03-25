@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Plus, Circle } from 'lucide-react'
 import type { Bike, Wheelset } from '../lib/types'
 import { apiFetch } from '../lib/api'
+import { useToast } from '../lib/ToastContext'
 import WheelsetCard from '../components/WheelsetCard'
 import ConfirmDialog from '../components/ConfirmDialog'
 
@@ -26,6 +27,7 @@ function getWheelsetLabel(
 
 const WheelsetsPage = () => {
   const navigate = useNavigate()
+  const { showError } = useToast()
   const [wheelsets, setWheelsets] = useState<Wheelset[]>([])
   const [bikes, setBikes] = useState<Bike[]>([])
   const [loading, setLoading] = useState(true)
@@ -57,6 +59,7 @@ const WheelsetsPage = () => {
       setDeletingWheelset(null)
     } catch (err) {
       console.error(err)
+      showError('Could not delete this wheelset. Try again.')
       setDeletingWheelset(null)
     }
   }

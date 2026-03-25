@@ -3,11 +3,13 @@ import { useNavigate } from 'react-router-dom'
 import { Plus, Bike as BikeIcon } from 'lucide-react'
 import type { Bike } from '../lib/types'
 import { apiFetch } from '../lib/api'
+import { useToast } from '../lib/ToastContext'
 import BikeCard from '../components/BikeCard'
 import ConfirmDialog from '../components/ConfirmDialog'
 
 const BikesPage = () => {
   const navigate = useNavigate()
+  const { showError } = useToast()
   const [bikes, setBikes] = useState<Bike[]>([])
   const [loading, setLoading] = useState(true)
   const [deletingBike, setDeletingBike] = useState<Bike | null>(null)
@@ -34,6 +36,7 @@ const BikesPage = () => {
       setDeletingBike(null)
     } catch (err) {
       console.error(err)
+      showError('Could not delete this bike. Try again.')
       setDeletingBike(null)
     }
   }
