@@ -1,8 +1,7 @@
 import { useEffect, useState, useRef, FormEvent } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import type { Bike, Wheelset } from '../lib/types'
-import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/useAuth'
+import { apiFetch } from '../lib/api'
 import { uploadPhoto } from '../lib/storage'
 
 const inputClass =
@@ -14,7 +13,6 @@ const WHEEL_TYPES = ['Road', 'Gravel'] as const
 const WheelsetFormPage = () => {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const { user } = useAuth()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [bikes, setBikes] = useState<Bike[]>([])
@@ -33,42 +31,33 @@ const WheelsetFormPage = () => {
   const isEditing = !!id
 
   useEffect(() => {
-    const fetchBikes = async () => {
-      const { data } = await supabase
-        .from('bikes')
-        .select('*')
-        .order('year', { ascending: false })
-      setBikes((data as Bike[]) ?? [])
-      if (!id) {
+    const fetchData = async () => {
+      try {
+        const bikesData = await apiFetch('/api/bikes')
+        setBikes(bikesData ?? [])
+
+        if (!id) return
+
+        const w = await apiFetch(`/api/wheelsets/${id}`) as Wheelset
+        setWheelType(w.wheel_type ?? '')
+        setBrand(w.brand ?? '')
+        setModel(w.model ?? '')
+        setRimType(w.rim_type ?? '')
+        setSerialNumber(w.serial_number ?? '')
+        setCurrentBikeId(w.current_bike_id ?? '')
+        setNotes(w.notes ?? '')
+        setExistingPhotoUrl(w.photo_url)
+      } catch (err) {
+        console.error(err)
+      } finally {
         setLoading(false)
-        return
       }
-      const { data: wheelsetData, error } = await supabase
-        .from('wheelsets')
-        .select('*')
-        .eq('id', id)
-        .single()
-      if (error || !wheelsetData) {
-        setLoading(false)
-        return
-      }
-      const w = wheelsetData as Wheelset
-      setWheelType(w.wheel_type ?? '')
-      setBrand(w.brand ?? '')
-      setModel(w.model ?? '')
-      setRimType(w.rim_type ?? '')
-      setSerialNumber(w.serial_number ?? '')
-      setCurrentBikeId(w.current_bike_id ?? '')
-      setNotes(w.notes ?? '')
-      setExistingPhotoUrl(w.photo_url)
-      setLoading(false)
     }
-    fetchBikes()
+    fetchData()
   }, [id])
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!user) return
     setSaving(true)
 
     let photoUrl: string | null = existingPhotoUrl
@@ -88,27 +77,18 @@ const WheelsetFormPage = () => {
       photo_url: photoUrl,
     }
 
-    if (isEditing && id) {
-      const { error } = await supabase
-        .from('wheelsets')
-        .update(payload)
-        .eq('id', id)
-      setSaving(false)
-      if (error) {
-        console.error(error)
-        return
+    try {
+      if (isEditing && id) {
+        await apiFetch(`/api/wheelsets/${id}`, { method: 'PUT', body: JSON.stringify(payload) })
+      } else {
+        await apiFetch('/api/wheelsets', { method: 'POST', body: JSON.stringify(payload) })
       }
-    } else {
-      const { error } = await supabase
-        .from('wheelsets')
-        .insert({ ...payload, user_id: user.id })
+      navigate('/wheelsets')
+    } catch (err) {
+      console.error(err)
+    } finally {
       setSaving(false)
-      if (error) {
-        console.error(error)
-        return
-      }
     }
-    navigate('/wheelsets')
   }
 
   if (loading) {

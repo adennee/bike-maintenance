@@ -1,8 +1,7 @@
 import { useEffect, useState, useRef, FormEvent, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import type { Bike, Wheelset, MaintenanceLog } from '../lib/types'
-import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/useAuth'
+import { apiFetch } from '../lib/api'
 import { uploadPhoto } from '../lib/storage'
 import MaintenanceTypeSelect from '../components/MaintenanceTypeSelect'
 
@@ -12,7 +11,6 @@ const inputClass =
 const MaintenanceFormPage = () => {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const { user } = useAuth()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const today = new Date().toISOString().slice(0, 10)
@@ -43,51 +41,46 @@ const MaintenanceFormPage = () => {
 
   useEffect(() => {
     const fetchData = async () => {
-      const [bikesRes, wheelsetsRes] = await Promise.all([
-        supabase.from('bikes').select('*').order('year', { ascending: false }),
-        supabase.from('wheelsets').select('*').order('created_at', { ascending: false }),
-      ])
-      setBikes((bikesRes.data as Bike[]) ?? [])
-      setWheelsets((wheelsetsRes.data as Wheelset[]) ?? [])
-      if (!id) {
+      try {
+        const [bikesData, wheelsetsData] = await Promise.all([
+          apiFetch('/api/bikes'),
+          apiFetch('/api/wheelsets'),
+        ])
+        setBikes(bikesData ?? [])
+        setWheelsets(wheelsetsData ?? [])
+
+        if (!id) return
+
+        const log = await apiFetch(`/api/maintenance/${id}`) as MaintenanceLog
+        setDate(log.date.slice(0, 10))
+        setBikeId(log.bike_id)
+        setMaintenanceTypes(
+          Array.isArray(log.maintenance_type)
+            ? log.maintenance_type
+            : typeof log.maintenance_type === 'string' && log.maintenance_type
+              ? [log.maintenance_type]
+              : []
+        )
+        setDescription(log.description)
+        setWheelsetId(log.wheelset_id ?? '')
+        setPerformedBy(log.performed_by)
+        setCost(log.cost != null ? String(Number(log.cost)) : '')
+        setMaterialsUsed(log.materials_used ?? '')
+        setNextServiceDate(log.next_service_date?.slice(0, 10) ?? '')
+        setNextServiceNotes(log.next_service_notes ?? '')
+        setExistingPhotoUrl(log.photo_url)
+      } catch (err) {
+        console.error(err)
+      } finally {
         setLoading(false)
-        return
       }
-      const { data: logData, error } = await supabase
-        .from('maintenance_logs')
-        .select('*')
-        .eq('id', id)
-        .single()
-      if (error || !logData) {
-        setLoading(false)
-        return
-      }
-      const log = logData as MaintenanceLog
-      setDate(log.date.slice(0, 10))
-      setBikeId(log.bike_id)
-      setMaintenanceTypes(
-        Array.isArray(log.maintenance_type)
-          ? log.maintenance_type
-          : typeof log.maintenance_type === 'string' && log.maintenance_type
-            ? [log.maintenance_type]
-            : []
-      )
-      setDescription(log.description)
-      setWheelsetId(log.wheelset_id ?? '')
-      setPerformedBy(log.performed_by)
-      setCost(log.cost != null ? String(log.cost) : '')
-      setMaterialsUsed(log.materials_used ?? '')
-      setNextServiceDate(log.next_service_date?.slice(0, 10) ?? '')
-      setNextServiceNotes(log.next_service_notes ?? '')
-      setExistingPhotoUrl(log.photo_url)
-      setLoading(false)
     }
     fetchData()
   }, [id])
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!user || maintenanceTypes.length === 0) return
+    if (maintenanceTypes.length === 0) return
     setSaving(true)
 
     let photoUrl: string | null = existingPhotoUrl
@@ -110,27 +103,18 @@ const MaintenanceFormPage = () => {
       photo_url: photoUrl,
     }
 
-    if (isEditing && id) {
-      const { error } = await supabase
-        .from('maintenance_logs')
-        .update(payload)
-        .eq('id', id)
-      setSaving(false)
-      if (error) {
-        console.error(error)
-        return
+    try {
+      if (isEditing && id) {
+        await apiFetch(`/api/maintenance/${id}`, { method: 'PUT', body: JSON.stringify(payload) })
+      } else {
+        await apiFetch('/api/maintenance', { method: 'POST', body: JSON.stringify(payload) })
       }
-    } else {
-      const { error } = await supabase
-        .from('maintenance_logs')
-        .insert({ ...payload, user_id: user.id })
+      navigate('/')
+    } catch (err) {
+      console.error(err)
+    } finally {
       setSaving(false)
-      if (error) {
-        console.error(error)
-        return
-      }
     }
-    navigate('/')
   }
 
   if (loading) {

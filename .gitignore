@@ -3,11 +3,17 @@ node_modules
 
 # Build
 dist
+.wrangler/
 
 # Environment
 .env
 .env.local
 .env.*.local
+.dev.vars
+
+# Migration files (contain personal data)
+neon_setup.sql
+scripts/
 
 # Logs
 logs

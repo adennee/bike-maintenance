@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus, Circle } from 'lucide-react'
 import type { Bike, Wheelset } from '../lib/types'
-import { supabase } from '../lib/supabase'
+import { apiFetch } from '../lib/api'
 import WheelsetCard from '../components/WheelsetCard'
 import ConfirmDialog from '../components/ConfirmDialog'
 
@@ -33,41 +33,32 @@ const WheelsetsPage = () => {
 
   useEffect(() => {
     const fetchData = async () => {
-      const [wheelsetsRes, bikesRes] = await Promise.all([
-        supabase
-          .from('wheelsets')
-          .select('*')
-          .order('created_at', { ascending: false }),
-        supabase.from('bikes').select('*').order('year', { ascending: false }),
-      ])
-
-      if (wheelsetsRes.error) {
-        console.error(wheelsetsRes.error)
-      } else {
-        setWheelsets(wheelsetsRes.data ?? [])
+      try {
+        const [wheelsetsData, bikesData] = await Promise.all([
+          apiFetch('/api/wheelsets'),
+          apiFetch('/api/bikes'),
+        ])
+        setWheelsets(wheelsetsData ?? [])
+        setBikes(bikesData ?? [])
+      } catch (err) {
+        console.error(err)
+      } finally {
+        setLoading(false)
       }
-      if (bikesRes.error) {
-        console.error(bikesRes.error)
-      } else {
-        setBikes(bikesRes.data ?? [])
-      }
-      setLoading(false)
     }
     fetchData()
   }, [])
 
   const handleDeleteConfirm = async () => {
     if (!deletingWheelset) return
-    const { error } = await supabase
-      .from('wheelsets')
-      .delete()
-      .eq('id', deletingWheelset.id)
-    if (error) {
-      console.error(error)
-      return
+    try {
+      await apiFetch(`/api/wheelsets/${deletingWheelset.id}`, { method: 'DELETE' })
+      setWheelsets((prev) => prev.filter((w) => w.id !== deletingWheelset.id))
+      setDeletingWheelset(null)
+    } catch (err) {
+      console.error(err)
+      setDeletingWheelset(null)
     }
-    setWheelsets((prev) => prev.filter((w) => w.id !== deletingWheelset.id))
-    setDeletingWheelset(null)
   }
 
   return (

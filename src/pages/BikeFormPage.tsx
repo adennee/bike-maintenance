@@ -1,8 +1,7 @@
 import { useEffect, useState, useRef, FormEvent } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import type { Bike } from '../lib/types'
-import { supabase } from '../lib/supabase'
-import { useAuth } from '../lib/useAuth'
+import { apiFetch } from '../lib/api'
 import { uploadPhoto } from '../lib/storage'
 
 const inputClass =
@@ -11,7 +10,6 @@ const inputClass =
 const BikeFormPage = () => {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
-  const { user } = useAuth()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const [loading, setLoading] = useState(!!id)
@@ -30,31 +28,26 @@ const BikeFormPage = () => {
   useEffect(() => {
     if (!id) return
     const fetchBike = async () => {
-      const { data, error } = await supabase
-        .from('bikes')
-        .select('*')
-        .eq('id', id)
-        .single()
-      if (error || !data) {
+      try {
+        const bike = await apiFetch(`/api/bikes/${id}`) as Bike
+        setYear(bike.year)
+        setMake(bike.make)
+        setModel(bike.model)
+        setComponents(bike.components ?? '')
+        setSerialNumber(bike.serial_number ?? '')
+        setNotes(bike.notes ?? '')
+        setExistingPhotoUrl(bike.photo_url)
+      } catch (err) {
+        console.error(err)
+      } finally {
         setLoading(false)
-        return
       }
-      const bike = data as Bike
-      setYear(bike.year)
-      setMake(bike.make)
-      setModel(bike.model)
-      setComponents(bike.components ?? '')
-      setSerialNumber(bike.serial_number ?? '')
-      setNotes(bike.notes ?? '')
-      setExistingPhotoUrl(bike.photo_url)
-      setLoading(false)
     }
     fetchBike()
   }, [id])
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    if (!user) return
     setSaving(true)
 
     let photoUrl: string | null = existingPhotoUrl
@@ -73,27 +66,18 @@ const BikeFormPage = () => {
       photo_url: photoUrl,
     }
 
-    if (isEditing && id) {
-      const { error } = await supabase
-        .from('bikes')
-        .update(payload)
-        .eq('id', id)
-      setSaving(false)
-      if (error) {
-        console.error(error)
-        return
+    try {
+      if (isEditing && id) {
+        await apiFetch(`/api/bikes/${id}`, { method: 'PUT', body: JSON.stringify(payload) })
+      } else {
+        await apiFetch('/api/bikes', { method: 'POST', body: JSON.stringify(payload) })
       }
-    } else {
-      const { error } = await supabase
-        .from('bikes')
-        .insert({ ...payload, user_id: user.id })
+      navigate('/bikes')
+    } catch (err) {
+      console.error(err)
+    } finally {
       setSaving(false)
-      if (error) {
-        console.error(error)
-        return
-      }
     }
-    navigate('/bikes')
   }
 
   if (loading) {

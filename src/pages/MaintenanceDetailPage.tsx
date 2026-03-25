@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import type { MaintenanceLog, Bike, Wheelset } from '../lib/types'
-import { supabase } from '../lib/supabase'
+import { apiFetch } from '../lib/api'
 import ConfirmDialog from '../components/ConfirmDialog'
 
 function formatDetailDate(dateStr: string): string {
@@ -30,52 +30,36 @@ const MaintenanceDetailPage = () => {
       return
     }
     const fetchData = async () => {
-      const { data: logData, error: logError } = await supabase
-        .from('maintenance_logs')
-        .select('*')
-        .eq('id', id)
-        .single()
+      try {
+        const logData = await apiFetch(`/api/maintenance/${id}`) as MaintenanceLog
+        setLog(logData)
 
-      if (logError || !logData) {
-        setNotFound(true)
-        setLoading(false)
-        return
-      }
-      setLog(logData as MaintenanceLog)
-
-      const { data: bikeData } = await supabase
-        .from('bikes')
-        .select('*')
-        .eq('id', (logData as MaintenanceLog).bike_id)
-        .single()
-      setBike(bikeData as Bike | null)
-
-      const wheelsetId = (logData as MaintenanceLog).wheelset_id
-      if (wheelsetId) {
-        const { data: wheelsetData } = await supabase
-          .from('wheelsets')
-          .select('*')
-          .eq('id', wheelsetId)
-          .single()
+        const [bikeData, wheelsetData] = await Promise.all([
+          apiFetch(`/api/bikes/${logData.bike_id}`).catch(() => null),
+          logData.wheelset_id
+            ? apiFetch(`/api/wheelsets/${logData.wheelset_id}`).catch(() => null)
+            : null,
+        ])
+        setBike(bikeData as Bike | null)
         setWheelset(wheelsetData as Wheelset | null)
+      } catch {
+        setNotFound(true)
+      } finally {
+        setLoading(false)
       }
-      setLoading(false)
     }
     fetchData()
   }, [id])
 
   const handleDeleteConfirm = async () => {
     if (!id) return
-    const { error } = await supabase
-      .from('maintenance_logs')
-      .delete()
-      .eq('id', id)
-    if (error) {
-      console.error(error)
-      return
+    try {
+      await apiFetch(`/api/maintenance/${id}`, { method: 'DELETE' })
+      navigate('/', { replace: true })
+    } catch (err) {
+      console.error(err)
+      setShowDeleteConfirm(false)
     }
-    setShowDeleteConfirm(false)
-    navigate('/', { replace: true })
   }
 
   const bikeName = bike
@@ -172,7 +156,7 @@ const MaintenanceDetailPage = () => {
         <div>
           <p className="text-sm font-medium text-text-secondary">Cost</p>
           <p className="text-text-primary">
-            {log.cost != null ? `$${log.cost.toFixed(2)}` : '—'}
+            {log.cost != null ? `$${Number(log.cost).toFixed(2)}` : '—'}
           </p>
         </div>
         {log.materials_used && (

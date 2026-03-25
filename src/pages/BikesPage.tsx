@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus, Bike as BikeIcon } from 'lucide-react'
 import type { Bike } from '../lib/types'
-import { supabase } from '../lib/supabase'
+import { apiFetch } from '../lib/api'
 import BikeCard from '../components/BikeCard'
 import ConfirmDialog from '../components/ConfirmDialog'
 
@@ -14,31 +14,28 @@ const BikesPage = () => {
 
   useEffect(() => {
     const fetchBikes = async () => {
-      const { data, error } = await supabase
-        .from('bikes')
-        .select('*')
-        .order('created_at', { ascending: false })
-
-      if (error) {
-        console.error(error)
+      try {
+        const data = await apiFetch('/api/bikes')
+        setBikes(data ?? [])
+      } catch (err) {
+        console.error(err)
+      } finally {
         setLoading(false)
-        return
       }
-      setBikes(data ?? [])
-      setLoading(false)
     }
     fetchBikes()
   }, [])
 
   const handleDeleteConfirm = async () => {
     if (!deletingBike) return
-    const { error } = await supabase.from('bikes').delete().eq('id', deletingBike.id)
-    if (error) {
-      console.error(error)
-      return
+    try {
+      await apiFetch(`/api/bikes/${deletingBike.id}`, { method: 'DELETE' })
+      setBikes((prev) => prev.filter((b) => b.id !== deletingBike.id))
+      setDeletingBike(null)
+    } catch (err) {
+      console.error(err)
+      setDeletingBike(null)
     }
-    setBikes((prev) => prev.filter((b) => b.id !== deletingBike.id))
-    setDeletingBike(null)
   }
 
   return (

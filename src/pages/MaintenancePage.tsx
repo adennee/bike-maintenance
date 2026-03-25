@@ -2,7 +2,7 @@ import { useEffect, useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus, Wrench, Pencil, Trash2, Search, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react'
 import type { Bike, Wheelset, MaintenanceLog } from '../lib/types'
-import { supabase } from '../lib/supabase'
+import { apiFetch } from '../lib/api'
 import ConfirmDialog from '../components/ConfirmDialog'
 
 type SortField = 'date' | 'type'
@@ -47,39 +47,34 @@ const MaintenancePage = () => {
 
   useEffect(() => {
     const fetchData = async () => {
-      const [logsRes, bikesRes, wheelsetsRes] = await Promise.all([
-        supabase
-          .from('maintenance_logs')
-          .select('*')
-          .order('date', { ascending: false })
-          .order('created_at', { ascending: false }),
-        supabase.from('bikes').select('*').order('year', { ascending: false }),
-        supabase.from('wheelsets').select('*').order('created_at', { ascending: false }),
-      ])
-
-      if (logsRes.error) console.error(logsRes.error)
-      else setLogs(logsRes.data ?? [])
-      if (bikesRes.error) console.error(bikesRes.error)
-      else setBikes(bikesRes.data ?? [])
-      if (wheelsetsRes.error) console.error(wheelsetsRes.error)
-      else setWheelsets(wheelsetsRes.data ?? [])
-      setLoading(false)
+      try {
+        const [logsData, bikesData, wheelsetsData] = await Promise.all([
+          apiFetch('/api/maintenance'),
+          apiFetch('/api/bikes'),
+          apiFetch('/api/wheelsets'),
+        ])
+        setLogs(logsData ?? [])
+        setBikes(bikesData ?? [])
+        setWheelsets(wheelsetsData ?? [])
+      } catch (err) {
+        console.error(err)
+      } finally {
+        setLoading(false)
+      }
     }
     fetchData()
   }, [])
 
   const handleDeleteConfirm = async () => {
     if (!deletingLog) return
-    const { error } = await supabase
-      .from('maintenance_logs')
-      .delete()
-      .eq('id', deletingLog.id)
-    if (error) {
-      console.error(error)
-      return
+    try {
+      await apiFetch(`/api/maintenance/${deletingLog.id}`, { method: 'DELETE' })
+      setLogs((prev) => prev.filter((l) => l.id !== deletingLog.id))
+      setDeletingLog(null)
+    } catch (err) {
+      console.error(err)
+      setDeletingLog(null)
     }
-    setLogs((prev) => prev.filter((l) => l.id !== deletingLog.id))
-    setDeletingLog(null)
   }
 
   function handleSortClick(field: SortField) {
@@ -253,7 +248,7 @@ const MaintenancePage = () => {
                           {wheelsetName ?? '—'}
                         </td>
                         <td className="py-3 pr-4 text-text-secondary hidden md:table-cell align-top whitespace-nowrap">
-                          {log.cost != null ? `$${log.cost.toFixed(2)}` : '—'}
+                          {log.cost != null ? `$${Number(log.cost).toFixed(2)}` : '—'}
                         </td>
                         <td
                           className="py-3 text-right align-top"
