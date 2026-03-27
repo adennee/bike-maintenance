@@ -116,30 +116,6 @@ function authSessionCookieBase(c: { req: { url: string } }) {
   }
 }
 
-// Temporary debug endpoint — remove after login is confirmed working
-app.post('/api/auth/verify-test', async (c) => {
-  const { password } = await c.req.json()
-  const sql = neon(c.env.DATABASE_URL)
-  const rows = await sql`SELECT password_hash FROM users WHERE email = 'andy@andydennee.com'`
-  if (!rows[0]) return c.json({ step: 'failed', reason: 'user not found' })
-  const stored = rows[0].password_hash as string
-  const parts = stored.split(':')
-  const enc = new TextEncoder()
-  const salt = new Uint8Array(parts[1].match(/.{2}/g)!.map((h: string) => parseInt(h, 16)))
-  const key = await crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits'])
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt, iterations: 100_000, hash: 'SHA-256' }, key, 256)
-  const computed = Array.from(new Uint8Array(bits)).map(b => b.toString(16).padStart(2, '0')).join('')
-  return c.json({
-    parts_count: parts.length,
-    salt_hex_len: parts[1].length,
-    stored_hash_len: parts[2].length,
-    computed_len: computed.length,
-    stored_hash_start: parts[2].slice(0, 8),
-    computed_start: computed.slice(0, 8),
-    match: computed === parts[2],
-  })
-})
-
 // One-time password setup (only works while password_hash is 'PLACEHOLDER')
 app.post('/api/auth/setup', async (c) => {
   const { email, password } = await c.req.json()
@@ -156,7 +132,7 @@ app.post('/api/auth/login', async (c) => {
   const { email, password } = await c.req.json()
   const sql = neon(c.env.DATABASE_URL)
   const rows = await sql`SELECT id, password_hash FROM users WHERE email = ${email}`
-  if (!rows[0]) return c.json({ error: 'User not found' }, 401)
+  if (!rows[0]) return c.json({ error: 'Invalid credentials' }, 401)
   if (rows[0].password_hash === 'PLACEHOLDER') return c.json({ error: 'Run /api/auth/setup first' }, 403)
   const valid = await verifyPassword(password, rows[0].password_hash)
   if (!valid) return c.json({ error: 'Invalid credentials' }, 401)
