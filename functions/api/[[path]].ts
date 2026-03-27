@@ -132,7 +132,7 @@ app.post('/api/auth/login', async (c) => {
   const { email, password } = await c.req.json()
   const sql = neon(c.env.DATABASE_URL)
   const rows = await sql`SELECT id, password_hash FROM users WHERE email = ${email}`
-  if (!rows[0]) return c.json({ error: 'Invalid credentials' }, 401)
+  if (!rows[0]) return c.json({ error: 'User not found' }, 401)
   if (rows[0].password_hash === 'PLACEHOLDER') return c.json({ error: 'Run /api/auth/setup first' }, 403)
   const valid = await verifyPassword(password, rows[0].password_hash)
   if (!valid) return c.json({ error: 'Invalid credentials' }, 401)
