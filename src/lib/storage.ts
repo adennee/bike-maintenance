@@ -1,18 +1,13 @@
-import { supabase } from './supabase'
+import { apiFetch } from './api'
 
-export const uploadPhoto = async (file: File, folder: string): Promise<string | null> => {
-  const ext = file.name.split('.').pop()
-  const fileName = `${folder}/${Date.now()}.${ext}`
-
-  const { error } = await supabase.storage
-    .from('photos')
-    .upload(fileName, file, { upsert: true })
-
-  if (error) {
-    console.error('Upload error:', error)
-    return null
+export const uploadPhoto = async (file: File): Promise<string> => {
+  if (!file.size || file.size > 20 * 1024 * 1024) {
+    throw new Error('Choose a photo up to 20 MB.')
   }
-
-  const { data } = supabase.storage.from('photos').getPublicUrl(fileName)
-  return data.publicUrl
+  const result: { url: string } = await apiFetch('/api/photos', {
+    method: 'POST',
+    headers: { 'Content-Type': file.type },
+    body: file,
+  })
+  return result.url
 }

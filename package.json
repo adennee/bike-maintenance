@@ -5,13 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "dev:api": "wrangler pages dev --proxy 5173 --compatibility-date=2024-09-23 --port=8788",
+    "dev:api": "wrangler pages dev --proxy 5173 --compatibility-date=2024-09-23 --port=8788 --kv PHOTOS",
     "build": "tsc -b && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
-    "@supabase/supabase-js": "^2.98.0",
     "hono": "^4.12.8",
     "jose": "^6.2.2",
     "lucide-react": "^0.460.0",

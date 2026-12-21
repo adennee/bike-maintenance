@@ -21,6 +21,7 @@ const BikeFormPage = () => {
   const [notes, setNotes] = useState('')
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [existingPhotoUrl, setExistingPhotoUrl] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
   const isEditing = !!id
@@ -50,23 +51,19 @@ const BikeFormPage = () => {
     e.preventDefault()
     setSaving(true)
 
-    let photoUrl: string | null = existingPhotoUrl
-    if (photoFile) {
-      const url = await uploadPhoto(photoFile, 'bikes')
-      if (url) photoUrl = url
-    }
-
-    const payload = {
-      year,
-      make: make.trim(),
-      model: model.trim(),
-      components: components.trim(),
-      serial_number: serialNumber.trim(),
-      notes: notes.trim() || null,
-      photo_url: photoUrl,
-    }
-
+    setSaveError(null)
     try {
+      const photoUrl = photoFile ? await uploadPhoto(photoFile) : existingPhotoUrl
+      const payload = {
+        year,
+        make: make.trim(),
+        model: model.trim(),
+        components: components.trim(),
+        serial_number: serialNumber.trim(),
+        notes: notes.trim() || null,
+        photo_url: photoUrl,
+      }
+
       if (isEditing && id) {
         await apiFetch(`/api/bikes/${id}`, { method: 'PUT', body: JSON.stringify(payload) })
       } else {
@@ -74,7 +71,7 @@ const BikeFormPage = () => {
       }
       navigate('/bikes')
     } catch (err) {
-      console.error(err)
+      setSaveError(err instanceof Error ? err.message : 'Unable to save. Try again.')
     } finally {
       setSaving(false)
     }
@@ -200,7 +197,7 @@ const BikeFormPage = () => {
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp,image/gif"
               className="hidden"
               onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
             />
@@ -212,6 +209,7 @@ const BikeFormPage = () => {
               {existingPhotoUrl || photoFile ? 'Change photo' : 'Add photo'}
             </button>
           </div>
+          {saveError && <p role="alert" className="text-sm text-danger">{saveError}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <button
               type="button"

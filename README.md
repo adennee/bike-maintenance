@@ -1,6 +1,6 @@
 # Bike Maintenance
 
-Personal app to track bikes, wheelsets, and maintenance logs. Sign in with Supabase Auth; all data is scoped to your account (Row Level Security).
+Personal app to track bikes, wheelsets, and maintenance logs. Sign in with email and password. Records and photos are scoped to your account.
 
 ## Tech Stack
 
@@ -9,29 +9,31 @@ Personal app to track bikes, wheelsets, and maintenance logs. Sign in with Supab
 | UI          | React 19, TypeScript, Vite |
 | Styling     | Tailwind CSS, Inter (Google Fonts) |
 | Routing     | React Router v6 |
-| Backend     | Supabase (Postgres, Auth, RLS) |
+| Backend     | Cloudflare Pages Functions, Neon Postgres, Workers KV |
 | Charts      | Recharts |
 | Icons       | Lucide React |
 
 ## Quick Start
 
-1. **Install and run**
-   ```bash
-   npm install
-   npm run dev
-   ```
-   App runs at http://localhost:5173
+Install dependencies with `npm ci`. Set `DATABASE_URL` and `JWT_SECRET` in an
+untracked `.dev.vars` file. Run `npm run dev` and `npm run dev:api` in separate
+terminals, then open http://localhost:5173.
 
-2. **Supabase**
-   - Create a project at [supabase.com](https://supabase.com)
-   - Run the migration in `supabase/migrations/001_initial_schema.sql`
-   - Add `.env.local` with:
-     - `VITE_SUPABASE_URL`
-     - `VITE_SUPABASE_ANON_KEY`
+## Photo storage
+
+Bind a Workers KV namespace as `PHOTOS` in Cloudflare Pages before deploying.
+Use a separate database and namespace for each environment. Local Wrangler
+stores photos under `.wrangler/state`. A local upload won't be available in
+production even if both environments point to the same database.
+
+The authenticated `POST /api/photos` route accepts JPEG, PNG, WebP and GIF
+files up to 20 MiB. The database stores a relative photo URL. Reads use the
+signed-in user's ID and the random photo ID to find the object in KV.
+Replacing a photo leaves the previous object in storage.
 
 ## What’s in the app
 
-- **Login** — Email/password auth via Supabase
+- **Login** — Email/password auth using an HTTP-only session cookie
 - **Maintenance** — Logs list and add maintenance (bike, wheelset, date, type, cost, etc.)
 - **Bikes** — CRUD for bikes (year, make, model, components, serial, notes, photo)
 - **Wheelsets** — CRUD for wheelsets (name, brand, model, rim type, current bike, notes, photo)
@@ -46,8 +48,8 @@ Protected routes redirect to `/login` when not authenticated.
 | `src/App.tsx` | Routes and top nav (Maintenance, Bikes, Wheelsets, Sign out) |
 | `src/pages/` | LoginPage, MaintenancePage, BikesPage, WheelsetsPage |
 | `src/components/` | BikeCard, BikeForm, ConfirmDialog, ProtectedRoute |
-| `src/lib/` | supabase.ts, useAuth.ts, storage.ts, types.ts |
-| `supabase/migrations/` | DB schema (bikes, wheelsets, maintenance_logs, RLS) |
+| `src/lib/` | api.ts, useAuth.ts, storage.ts, types.ts |
+| `supabase/migrations/` | Historical schema only |
 
 ## Commands
 

@@ -29,6 +29,7 @@ const MaintenanceFormPage = () => {
   const [nextServiceNotes, setNextServiceNotes] = useState('')
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [existingPhotoUrl, setExistingPhotoUrl] = useState<string | null>(null)
+  const [saveError, setSaveError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
   const isEditing = !!id
@@ -83,27 +84,23 @@ const MaintenanceFormPage = () => {
     if (maintenanceTypes.length === 0) return
     setSaving(true)
 
-    let photoUrl: string | null = existingPhotoUrl
-    if (photoFile) {
-      const url = await uploadPhoto(photoFile, 'maintenance')
-      if (url) photoUrl = url
-    }
-
-    const payload = {
-      date,
-      bike_id: bikeId,
-      maintenance_type: maintenanceTypes,
-      description: description.trim(),
-      wheelset_id: wheelsetId || null,
-      performed_by: performedBy.trim(),
-      cost: cost !== '' ? parseFloat(cost) : null,
-      materials_used: materialsUsed.trim() || null,
-      next_service_date: nextServiceDate || null,
-      next_service_notes: nextServiceNotes.trim() || null,
-      photo_url: photoUrl,
-    }
-
+    setSaveError(null)
     try {
+      const photoUrl = photoFile ? await uploadPhoto(photoFile) : existingPhotoUrl
+      const payload = {
+        date,
+        bike_id: bikeId,
+        maintenance_type: maintenanceTypes,
+        description: description.trim(),
+        wheelset_id: wheelsetId || null,
+        performed_by: performedBy.trim(),
+        cost: cost !== '' ? parseFloat(cost) : null,
+        materials_used: materialsUsed.trim() || null,
+        next_service_date: nextServiceDate || null,
+        next_service_notes: nextServiceNotes.trim() || null,
+        photo_url: photoUrl,
+      }
+
       if (isEditing && id) {
         await apiFetch(`/api/maintenance/${id}`, { method: 'PUT', body: JSON.stringify(payload) })
       } else {
@@ -111,7 +108,7 @@ const MaintenanceFormPage = () => {
       }
       navigate('/')
     } catch (err) {
-      console.error(err)
+      setSaveError(err instanceof Error ? err.message : 'Unable to save. Try again.')
     } finally {
       setSaving(false)
     }
@@ -315,7 +312,7 @@ const MaintenanceFormPage = () => {
             <input
               ref={fileInputRef}
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp,image/gif"
               className="hidden"
               onChange={(e) => setPhotoFile(e.target.files?.[0] ?? null)}
             />
@@ -328,6 +325,7 @@ const MaintenanceFormPage = () => {
             </button>
           </section>
 
+          {saveError && <p role="alert" className="text-sm text-danger">{saveError}</p>}
           <div className="flex justify-end gap-3 pt-2">
             <button
               type="button"

@@ -1,10 +1,12 @@
-import { Hono } from 'hono'
+import type { KVNamespace } from '@cloudflare/workers-types'
+import { Hono, type MiddlewareHandler } from 'hono'
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie'
 import { cors } from 'hono/cors'
 import { neon } from '@neondatabase/serverless'
 import { SignJWT, jwtVerify } from 'jose'
 
 interface Env {
+  PHOTOS?: KVNamespace
   DATABASE_URL: string
   JWT_SECRET: string
   /** Comma-separated extra allowed origins (e.g. custom domain when API is on a different host). */
@@ -90,7 +92,7 @@ async function verifyToken(token: string, env: Env): Promise<string | null> {
 
 // --- Auth middleware ---
 
-const authMiddleware = async (c: any, next: any) => {
+const authMiddleware: MiddlewareHandler<{ Bindings: Env; Variables: Variables }> = async (c, next) => {
   const token = getCookie(c, 'auth_token')
   if (!token) return c.json({ error: 'Unauthorized' }, 401)
   const userId = await verifyToken(token, c.env)
@@ -154,6 +156,52 @@ app.get('/api/auth/me', authMiddleware, async (c) => {
   const rows = await sql`SELECT id, email FROM users WHERE id = ${c.get('userId')}`
   if (!rows[0]) return c.json({ error: 'Not found' }, 404)
   return c.json(rows[0])
+})
+
+// --- Private photos ---
+
+const maxPhotoBytes = 20 * 1024 * 1024
+
+function photoType(bytes: Uint8Array): string | null {
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'image/jpeg'
+  const header = String.fromCharCode(...bytes.subarray(0, 12))
+  if (header.startsWith('\x89PNG\r\n\x1a\n')) return 'image/png'
+  if (header.startsWith('RIFF') && header.slice(8) === 'WEBP') return 'image/webp'
+  if (header.startsWith('GIF87a') || header.startsWith('GIF89a')) return 'image/gif'
+  return null
+}
+
+app.post('/api/photos', authMiddleware, async (c) => {
+  if (!c.env.PHOTOS) return c.json({ error: 'Photo storage is unavailable.' }, 503)
+  const length = Number(c.req.header('Content-Length'))
+  if (!Number.isSafeInteger(length) || length <= 0 || length > maxPhotoBytes) {
+    return c.json({ error: 'Choose a photo up to 20 MB.' }, 413)
+  }
+  const data = await c.req.arrayBuffer()
+  const type = photoType(new Uint8Array(data))
+  if (!type || type !== c.req.header('Content-Type')) {
+    return c.json({ error: 'Choose a JPEG, PNG, WebP or GIF photo.' }, 415)
+  }
+  const id = crypto.randomUUID()
+  await c.env.PHOTOS.put(c.get('userId') + '/' + id, data, { metadata: { type } })
+  return c.json({ url: '/api/photos/' + id }, 201)
+})
+
+app.get('/api/photos/:id', authMiddleware, async (c) => {
+  if (!c.env.PHOTOS) return c.json({ error: 'Photo storage is unavailable.' }, 503)
+  const id = c.req.param('id')
+  if (!/^[a-f0-9-]{36}$/.test(id)) return c.notFound()
+  const key = c.get('userId') + '/' + id
+  const { value, metadata } = await c.env.PHOTOS.getWithMetadata<{ type: string }>(key, 'stream')
+  if (!value || !metadata) return c.notFound()
+  return new Response(value, {
+    headers: {
+      'Content-Type': metadata.type,
+      'Cache-Control': 'private, no-store',
+      'X-Content-Type-Options': 'nosniff',
+      'Cross-Origin-Resource-Policy': 'same-origin',
+    },
+  })
 })
 
 // --- Bikes ---
@@ -321,4 +369,5 @@ export const onRequest = (context: {
   env: Env
   waitUntil: (promise: Promise<unknown>) => void
   passThroughOnException: () => void
+  props: Record<string, unknown>
 }) => app.fetch(context.request, context.env, context)
