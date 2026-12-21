@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef, FormEvent, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import { calendarDate, localToday } from '../lib/dates'
 import type { Bike, Wheelset, MaintenanceLog } from '../lib/types'
 import { apiFetch } from '../lib/api'
 import { uploadPhoto } from '../lib/storage'
@@ -13,11 +14,10 @@ const MaintenanceFormPage = () => {
   const navigate = useNavigate()
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const today = new Date().toISOString().slice(0, 10)
   const [bikes, setBikes] = useState<Bike[]>([])
   const [wheelsets, setWheelsets] = useState<Wheelset[]>([])
   const [loading, setLoading] = useState(true)
-  const [date, setDate] = useState(today)
+  const [date, setDate] = useState(localToday)
   const [bikeId, setBikeId] = useState('')
   const [maintenanceTypes, setMaintenanceTypes] = useState<string[]>([])
   const [description, setDescription] = useState('')
@@ -53,7 +53,7 @@ const MaintenanceFormPage = () => {
         if (!id) return
 
         const log = await apiFetch(`/api/maintenance/${id}`) as MaintenanceLog
-        setDate(log.date.slice(0, 10))
+        setDate(calendarDate(log.date))
         setBikeId(log.bike_id)
         setMaintenanceTypes(
           Array.isArray(log.maintenance_type)
@@ -67,7 +67,7 @@ const MaintenanceFormPage = () => {
         setPerformedBy(log.performed_by)
         setCost(log.cost != null ? String(Number(log.cost)) : '')
         setMaterialsUsed(log.materials_used ?? '')
-        setNextServiceDate(log.next_service_date?.slice(0, 10) ?? '')
+        setNextServiceDate(calendarDate(log.next_service_date))
         setNextServiceNotes(log.next_service_notes ?? '')
         setExistingPhotoUrl(log.photo_url)
       } catch (err) {

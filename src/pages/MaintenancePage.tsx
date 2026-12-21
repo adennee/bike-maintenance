@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Plus, Wrench, Pencil, Trash2, Search, ChevronUp, ChevronDown, ChevronsUpDown } from 'lucide-react'
+import { formatMaintenanceDate } from '../lib/dates'
 import type { Bike, Wheelset, MaintenanceLog } from '../lib/types'
 import { apiFetch } from '../lib/api'
 import { useToast } from '../lib/ToastContext'
@@ -8,15 +9,6 @@ import ConfirmDialog from '../components/ConfirmDialog'
 
 type SortField = 'date' | 'type'
 type SortDir = 'asc' | 'desc'
-
-function formatListDate(dateStr: string): string {
-  const d = new Date(dateStr + 'T00:00:00')
-  return d.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
-}
 
 function getBikeName(bikeId: string, bikes: Bike[]): string {
   const bike = bikes.find((b) => b.id === bikeId)
@@ -232,7 +224,7 @@ const MaintenancePage = () => {
                         onClick={() => navigate(`/maintenance/${log.id}`)}
                       >
                         <td className="py-3 pr-4 text-text-secondary whitespace-nowrap align-top">
-                          {formatListDate(log.date)}
+                          {formatMaintenanceDate(log.date)}
                         </td>
                         <td className="py-3 pr-4 text-text-primary hidden sm:table-cell align-top">
                           {types.join(', ') || '—'}

@@ -1,5 +1,6 @@
 import React from 'react'
 import { Pencil, Trash2 } from 'lucide-react'
+import { formatMaintenanceDate } from '../lib/dates'
 import type { MaintenanceLog } from '../lib/types'
 
 interface MaintenanceListItemProps {
@@ -9,15 +10,6 @@ interface MaintenanceListItemProps {
   onClick: () => void
   onEdit: () => void
   onDelete: () => void
-}
-
-function formatListDate(dateStr: string): string {
-  const d = new Date(dateStr + 'T00:00:00')
-  return d.toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
 }
 
 function borderClass(types: string[]): string {
@@ -60,7 +52,7 @@ const MaintenanceListItem: React.FC<MaintenanceListItemProps> = ({
         <div className="min-w-0 flex-1">
           <div className="flex justify-between items-center gap-2 mb-1">
             <span className="text-sm text-text-secondary shrink-0">
-              {formatListDate(log.date)}
+              {formatMaintenanceDate(log.date)}
             </span>
             {types.length > 0 && (
               <span className="shrink-0 flex items-center gap-1">
@@ -88,7 +80,7 @@ const MaintenanceListItem: React.FC<MaintenanceListItemProps> = ({
             )}
             {log.next_service_date && (
               <span className="text-sm text-text-secondary ml-auto">
-                Next: {formatListDate(log.next_service_date)}
+                Next: {formatMaintenanceDate(log.next_service_date)}
               </span>
             )}
           </div>

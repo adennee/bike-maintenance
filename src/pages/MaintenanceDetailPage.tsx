@@ -1,18 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
+import { formatMaintenanceDate } from '../lib/dates'
 import type { MaintenanceLog, Bike, Wheelset } from '../lib/types'
 import { apiFetch } from '../lib/api'
 import { useToast } from '../lib/ToastContext'
 import ConfirmDialog from '../components/ConfirmDialog'
-
-function formatDetailDate(dateStr: string): string {
-  const d = new Date(dateStr + 'T00:00:00')
-  return d.toLocaleDateString('en-US', {
-    month: 'long',
-    day: 'numeric',
-    year: 'numeric',
-  })
-}
 
 const MaintenanceDetailPage = () => {
   const { id } = useParams<{ id: string }>()
@@ -107,7 +99,7 @@ const MaintenanceDetailPage = () => {
           ? log.maintenance_type.join(', ')
           : log.maintenance_type}
       </h1>
-      <p className="text-text-secondary mt-1">{formatDetailDate(log.date)}</p>
+      <p className="text-text-secondary mt-1">{formatMaintenanceDate(log.date, 'long')}</p>
 
       <div className="space-y-4 mt-6">
         {(() => {
@@ -176,7 +168,7 @@ const MaintenanceDetailPage = () => {
               Next service date
             </p>
             <p className="text-text-primary">
-              {formatDetailDate(log.next_service_date)}
+              {formatMaintenanceDate(log.next_service_date, 'long')}
             </p>
           </div>
         )}
